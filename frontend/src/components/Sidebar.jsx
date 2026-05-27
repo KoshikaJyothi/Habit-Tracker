@@ -1,5 +1,8 @@
 import React from "react";
 import { LayoutDashboard, CalendarDays, BarChart3, BookOpen, Settings, Lock } from "lucide-react";
+import { useAuthStore } from "../stores/authStore";
+import { useVaultStore } from "../stores/vaultStore";
+import { useUIStore } from "../stores/uiStore";
 import { cn } from "../utils/cn";
 
 const THEME_GRADIENTS = {
@@ -12,7 +15,21 @@ const THEME_GRADIENTS = {
 const navItemBase =
   "flex w-full cursor-pointer items-center gap-4 rounded-[var(--radius-sm)] border border-transparent px-[18px] py-3.5 text-left font-medium text-[var(--text-secondary)] no-underline transition-all duration-200 hover:border-[var(--border-color)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]";
 
-export default function Sidebar({ activeView, onViewChange, theme, onThemeChange, onLock, isOpen }) {
+export default function Sidebar() {
+  const activeView = useUIStore((s) => s.activeView);
+  const setActiveView = useUIStore((s) => s.setActiveView);
+  const isOpen = useUIStore((s) => s.isSidebarOpen);
+  const theme = useVaultStore((s) => s.theme);
+  const setTheme = useVaultStore((s) => s.setTheme);
+  const logout = useAuthStore((s) => s.logout);
+  const clearVault = useVaultStore((s) => s.clear);
+  const resetUI = useUIStore((s) => s.resetUI);
+
+  const handleLock = async () => {
+    await logout();
+    clearVault();
+    resetUI();
+  };
   const navItems = [
     { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={20} /> },
     { id: "grid", label: "Grid Tracker", icon: <CalendarDays size={20} /> },
@@ -40,7 +57,7 @@ export default function Sidebar({ activeView, onViewChange, theme, onThemeChange
             {navItems.map((item) => (
               <li key={item.id}>
                 <button
-                  onClick={() => onViewChange(item.id)}
+                  onClick={() => setActiveView(item.id)}
                   className={cn(
                     navItemBase,
                     "border-none bg-transparent",
@@ -66,7 +83,7 @@ export default function Sidebar({ activeView, onViewChange, theme, onThemeChange
             {(["pastel", "dark", "forest", "synth"]).map((t) => (
               <button
                 key={t}
-                onClick={() => onThemeChange(t)}
+                onClick={() => setTheme(t)}
                 className={cn(
                   "flex h-7 w-full cursor-pointer items-center justify-center rounded-[var(--radius-xs)] border-2 border-transparent text-sm transition-[transform,border-color] duration-200 hover:-translate-y-0.5",
                   THEME_GRADIENTS[t],
@@ -82,7 +99,7 @@ export default function Sidebar({ activeView, onViewChange, theme, onThemeChange
         </div>
 
         <button
-          onClick={onLock}
+          onClick={handleLock}
           className={cn(navItemBase, "mt-4 border-none bg-transparent text-[var(--habit-coral)]")}
         >
           <Lock size={20} />

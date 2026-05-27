@@ -1,9 +1,13 @@
 import React, { useState } from "react";
 import { Lock, Unlock, Eye, EyeOff, ShieldCheck, User } from "lucide-react";
-import { verifyPassword, hashPasswordForVerification } from "../utils/crypto";
+import { useAuthStore } from "../stores/authStore";
+import { useVaultStore } from "../stores/vaultStore";
 import { cn } from "../utils/cn";
 
-export default function LockScreen({ onUnlock }) {
+export default function LockScreen() {
+  const login = useAuthStore((s) => s.login);
+  const register = useAuthStore((s) => s.register);
+  const loadVault = useVaultStore((s) => s.loadVault);
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -11,8 +15,6 @@ export default function LockScreen({ onUnlock }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
-  const getCleanUsername = (name) => name.trim().toLowerCase();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -22,45 +24,10 @@ export default function LockScreen({ onUnlock }) {
     setIsLoading(true);
 
     try {
-      const cleanUser = getCleanUsername(username);
-      const usersStr = localStorage.getItem("auratrack_users") || "{}";
-      const users = JSON.parse(usersStr);
-
-      let userRecord = users[cleanUser];
-
-      const oldHash = localStorage.getItem("auratrack_auth_hash");
-      if (!userRecord && oldHash) {
-        const isOldPasswordCorrect = await verifyPassword(password, oldHash);
-        if (isOldPasswordCorrect) {
-          const oldVault = localStorage.getItem("auratrack_vault") || "";
-          const newRecord = {
-            authHash: oldHash,
-            encryptedVault: oldVault
-          };
-          users[cleanUser] = newRecord;
-          localStorage.setItem("auratrack_users", JSON.stringify(users));
-          localStorage.removeItem("auratrack_auth_hash");
-          localStorage.removeItem("auratrack_vault");
-          userRecord = newRecord;
-        }
-      }
-
-      if (!userRecord) {
-        setError("Account not found. Please register a new account or check spelling.");
-        setIsLoading(false);
-        return;
-      }
-
-      const isValid = await verifyPassword(password, userRecord.authHash);
-
-      if (isValid) {
-        onUnlock(cleanUser, password);
-      } else {
-        setError("Incorrect password for this user. Please try again.");
-      }
+      await login(username.trim(), password);
+      await loadVault();
     } catch (err) {
-      console.error(err);
-      setError("Decryption failed. Storage may be corrupted.");
+      setError(err.message || "Sign in failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -69,23 +36,6 @@ export default function LockScreen({ onUnlock }) {
   const handleRegister = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password || !confirmPassword) return;
-
-    const cleanUser = getCleanUsername(username);
-
-    if (cleanUser.length < 3) {
-      setError("Username must be at least 3 characters long.");
-      return;
-    }
-
-    if (!/^[a-zA-Z0-9_-]+$/.test(cleanUser)) {
-      setError("Username can only contain letters, numbers, hyphens, and underscores.");
-      return;
-    }
-
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long.");
-      return;
-    }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
@@ -96,25 +46,10 @@ export default function LockScreen({ onUnlock }) {
     setIsLoading(true);
 
     try {
-      const usersStr = localStorage.getItem("auratrack_users") || "{}";
-      const users = JSON.parse(usersStr);
-
-      if (users[cleanUser]) {
-        setError("Username is already taken. Please choose another one.");
-        setIsLoading(false);
-        return;
-      }
-
-      const authHash = await hashPasswordForVerification(password);
-      users[cleanUser] = {
-        authHash,
-        encryptedVault: ""
-      };
-      localStorage.setItem("auratrack_users", JSON.stringify(users));
-      onUnlock(cleanUser, password);
+      await register(username.trim(), password);
+      await loadVault();
     } catch (err) {
-      console.error(err);
-      setError("Failed to create account securely.");
+      setError(err.message || "Registration failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -149,7 +84,7 @@ export default function LockScreen({ onUnlock }) {
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
             {isSignUp
               ? "Create a username and password to secure your personal habit journal."
-              : "Sign in to decrypt your habits, tracking history, and private diary."}
+              : "Sign in to access your habits, tracking history, and private diary."}
           </p>
         </div>
 
@@ -231,7 +166,7 @@ export default function LockScreen({ onUnlock }) {
             className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] border-none bg-[var(--accent-primary)] px-4 py-3.5 text-[15px] font-semibold text-white transition-all duration-200 hover:brightness-105 hover:shadow-[var(--shadow-glow)] disabled:opacity-60"
             disabled={isLoading}
           >
-            {isLoading ? "Decrypting..." : isSignUp ? "Register Account" : "Sign In & Unlock"}
+            {isLoading ? "Please wait..." : isSignUp ? "Register Account" : "Sign In & Unlock"}
           </button>
         </form>
 
