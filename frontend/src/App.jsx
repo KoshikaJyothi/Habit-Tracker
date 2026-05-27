@@ -16,40 +16,98 @@ import { useVaultStore } from "./stores/vaultStore";
 import { useUIStore } from "./stores/uiStore";
 
 export default function App() {
+  /* ================= AUTH ================= */
+
   const user = useAuthStore((s) => s.user);
-  const initializing = useAuthStore((s) => s.initializing);
+
+  const initializing = useAuthStore(
+    (s) => s.initializing
+  );
+
   const initAuth = useAuthStore((s) => s.init);
 
+  /* ================= VAULT ================= */
+
   const theme = useVaultStore((s) => s.theme);
-  const syncError = useVaultStore((s) => s.syncError);
-  const loadVault = useVaultStore((s) => s.loadVault);
 
-  const activeView = useUIStore((s) => s.activeView);
+  const syncError = useVaultStore(
+    (s) => s.syncError
+  );
 
-  const isSidebarOpen = useUIStore((s) => s.isSidebarOpen);
-  const editingHabit = useUIStore((s) => s.editingHabit);
-  const isAddModalOpen = useUIStore((s) => s.isAddModalOpen);
+  const loadVault = useVaultStore(
+    (s) => s.loadVault
+  );
 
-  const toggleSidebar = useUIStore((s) => s.toggleSidebar);
-  const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
+  const saveHabit = useVaultStore(
+    (s) => s.saveHabit
+  );
 
-  const closeAddHabit = useUIStore((s) => s.closeAddHabit);
-  const closeEditHabit = useUIStore((s) => s.closeEditHabit);
+  const deleteHabit = useVaultStore(
+    (s) => s.deleteHabit
+  );
 
-  const saveHabit = useVaultStore((s) => s.saveHabit);
-  const deleteHabit = useVaultStore((s) => s.deleteHabit);
+  /* ================= UI ================= */
+
+  const activeView = useUIStore(
+    (s) => s.activeView
+  );
+
+  const isSidebarOpen = useUIStore(
+    (s) => s.isSidebarOpen
+  );
+
+  const editingHabit = useUIStore(
+    (s) => s.editingHabit
+  );
+
+  const isAddModalOpen = useUIStore(
+    (s) => s.isAddModalOpen
+  );
+
+  const toggleSidebar = useUIStore(
+    (s) => s.toggleSidebar
+  );
+
+  const setSidebarOpen = useUIStore(
+    (s) => s.setSidebarOpen
+  );
+
+  const closeAddHabit = useUIStore(
+    (s) => s.closeAddHabit
+  );
+
+  const closeEditHabit = useUIStore(
+    (s) => s.closeEditHabit
+  );
+
+  /* ================= INIT AUTH ================= */
 
   useEffect(() => {
-    initAuth().then((authUser) => {
-      if (authUser) {
-        loadVault();
+    const initialize = async () => {
+      try {
+        const authUser = await initAuth();
+
+        if (authUser) {
+          await loadVault();
+        }
+      } catch (err) {
+        console.error(
+          "App initialization failed:",
+          err
+        );
       }
-    });
+    };
+
+    initialize();
   }, [initAuth, loadVault]);
+
+  /* ================= THEME ================= */
 
   useEffect(() => {
     document.body.className = `theme-${theme}`;
   }, [theme]);
+
+  /* ================= VIEW RENDER ================= */
 
   const renderView = () => {
     switch (activeView) {
@@ -77,17 +135,31 @@ export default function App() {
     }
   };
 
+  /* ================= LOADING SCREEN ================= */
+
   if (initializing) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-[var(--text-secondary)]">
-        Loading...
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-primary)]">
+        <div className="flex flex-col items-center gap-4">
+
+          <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/20 border-t-white" />
+
+          <div className="text-sm text-[var(--text-secondary)]">
+            Restoring session...
+          </div>
+
+        </div>
       </div>
     );
   }
 
+  /* ================= LOGIN SCREEN ================= */
+
   if (!user) {
     return <LockScreen />;
   }
+
+  /* ================= MAIN APP ================= */
 
   return (
     <div className="relative flex h-screen overflow-hidden bg-[var(--bg-primary)]">
@@ -102,7 +174,7 @@ export default function App() {
         <div className="orb orb-3" />
       </div>
 
-      {/* ERROR */}
+      {/* ERROR MESSAGE */}
       {syncError && (
         <div className="fixed top-4 right-4 z-[200] max-w-sm rounded-xl border border-[var(--habit-coral)] bg-[var(--habit-bg-coral)] px-4 py-2 text-sm text-[var(--habit-coral)] shadow-lg">
           Sync failed: {syncError}
@@ -131,7 +203,7 @@ export default function App() {
       {/* SIDEBAR */}
       <Sidebar />
 
-      {/* OVERLAY */}
+      {/* MOBILE OVERLAY */}
       {isSidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -139,7 +211,7 @@ export default function App() {
         />
       )}
 
-      {/* MAIN */}
+      {/* MAIN CONTENT */}
       <main className="relative flex min-w-0 flex-1 overflow-hidden">
 
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
@@ -148,7 +220,7 @@ export default function App() {
 
       </main>
 
-      {/* ADD MODAL */}
+      {/* ADD HABIT MODAL */}
       {isAddModalOpen && (
         <HabitModal
           onClose={closeAddHabit}
@@ -159,7 +231,7 @@ export default function App() {
         />
       )}
 
-      {/* EDIT MODAL */}
+      {/* EDIT HABIT MODAL */}
       {editingHabit && (
         <HabitModal
           habit={editingHabit}

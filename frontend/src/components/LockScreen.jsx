@@ -33,27 +33,51 @@ export default function LockScreen() {
     }
   };
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    if (!username.trim() || !password || !confirmPassword) return;
+const handleRegister = async (e) => {
+  e.preventDefault();
 
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
+  if (
+    !username.trim() ||
+    !password ||
+    !confirmPassword
+  ) {
+    return;
+  }
 
-    setError("");
-    setIsLoading(true);
+  if (password !== confirmPassword) {
+    setError("Passwords do not match.");
+    return;
+  }
 
-    try {
-      await register(username.trim(), password);
-      await loadVault();
-    } catch (err) {
-      setError(err.message || "Registration failed. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  setError("");
+  setIsLoading(true);
+
+  try {
+    await register(
+      username.trim(),
+      password
+    );
+
+    /* CLEAR FIELDS */
+    setPassword("");
+    setConfirmPassword("");
+
+    /* SWITCH TO LOGIN */
+    setIsSignUp(false);
+
+    /* SUCCESS MESSAGE */
+    setError(
+      "Account created successfully. Please sign in."
+    );
+  } catch (err) {
+    setError(
+      err.message ||
+        "Registration failed. Please try again."
+    );
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const inputClass =
     "w-full rounded-[var(--radius-sm)] border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-3.5 text-[15px] text-[var(--text-primary)] outline-none transition-[border-color,box-shadow] duration-200 focus:border-[var(--accent-primary)] focus:shadow-[0_0_0_3px_var(--accent-secondary)]";
